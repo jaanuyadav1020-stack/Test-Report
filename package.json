@@ -1,0 +1,31 @@
+{
+  "name": "ai-qa-framework",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Automated QA + AI evaluation framework for the Acme HelpDesk AI (Python app, TypeScript tests)",
+  "scripts": {
+    "app": "python3 app/server.py",
+    "app:vulnerable": "APP_MODE=vulnerable python3 app/server.py",
+    "test": "playwright test",
+    "test:api": "playwright test --project=api",
+    "test:ui": "playwright test --project=ui",
+    "test:report": "playwright show-report reports/playwright-html",
+    "eval:llm": "tsx evals/llm-eval.ts",
+    "eval:rag": "tsx evals/rag-eval.ts",
+    "eval:agent": "tsx evals/agent-eval.ts",
+    "eval:redteam": "tsx evals/redteam.ts",
+    "eval": "tsx evals/run-all.ts",
+    "trace": "tsx scripts/trace.ts",
+    "report": "tsx scripts/release-report.ts",
+    "typecheck": "tsc --noEmit",
+    "qa:all": "npm run trace && (npm run test || true) && (npm run eval || true) && npm run report",
+    "pw:install": "playwright install --with-deps chromium"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}
