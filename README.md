@@ -76,7 +76,7 @@ $env:APP_MODE = "vulnerable"
 npm run qa:all
 ```
 
-The vulnerable run is expected to identify security failures and produce a NO-GO report; it is not a release candidate. Reset the mode with `$env:APP_MODE = "hardened"` for normal testing.
+The vulnerable run is expected to identify seeded security failures and produce a NO-GO report; it is not a release candidate. In CI, that lane is considered successful only when it detects the expected findings; only the hardened lane is a release gate. Running `npm run qa:all` locally in vulnerable mode intentionally exits nonzero. Reset the mode with `$env:APP_MODE = "hardened"` for normal testing.
 
 ## Architecture
 

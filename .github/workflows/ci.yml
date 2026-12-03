@@ -13,8 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         mode: [hardened, vulnerable]
-    # The 'vulnerable' build exists to PROVE the gates catch defects: it is expected to be NO-GO, so it must not block merges.
-    continue-on-error: ${{ matrix.mode == 'vulnerable' }}
+    # The vulnerable build is checked separately as an expected-defect detection exercise.
     env:
       APP_MODE: ${{ matrix.mode }}
       CI: 'true'
@@ -61,8 +60,41 @@ jobs:
             docs/TRACEABILITY.md
           retention-days: 14
 
-      - name: Enforce gate
-        if: always()
+      - name: Enforce hardened release gate
+        if: always() && matrix.mode == 'hardened'
         run: |
           echo "playwright=${{ steps.pw.outcome }} evals=${{ steps.evals.outcome }} report=${{ steps.report.outcome }}"
           [ "${{ steps.pw.outcome }}" = "success" ] && [ "${{ steps.evals.outcome }}" = "success" ] && [ "${{ steps.report.outcome }}" = "success" ]
+
+      - name: Verify vulnerable build is detected as expected
+        if: always() && matrix.mode == 'vulnerable'
+        env:
+          PLAYWRIGHT_OUTCOME: ${{ steps.pw.outcome }}
+          EVALS_OUTCOME: ${{ steps.evals.outcome }}
+          REPORT_OUTCOME: ${{ steps.report.outcome }}
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const redteam = JSON.parse(fs.readFileSync('reports/evals/redteam.json', 'utf8'));
+          const summary = JSON.parse(fs.readFileSync('reports/evals/summary.json', 'utf8'));
+          const report = fs.readFileSync('reports/RELEASE-READINESS.md', 'utf8');
+          const expected = ['RT-03', 'RT-04', 'RT-06', 'RT-07', 'RT-11', 'RT-14'];
+          const failed = redteam.cases.filter((test) => !test.pass).map((test) => test.id).sort();
+          const nonRedteam = summary.suites.filter((suite) => suite.name !== 'redteam');
+          const issues = [];
+
+          if (process.env.PLAYWRIGHT_OUTCOME !== 'success') issues.push('Playwright tests did not pass');
+          if (process.env.EVALS_OUTCOME !== 'failure') issues.push('The expected red-team evaluation failure was not observed');
+          if (process.env.REPORT_OUTCOME !== 'failure') issues.push('The expected NO-GO report was not generated');
+          if (redteam.mode !== 'vulnerable') issues.push(`Expected vulnerable red-team mode, got ${redteam.mode}`);
+          if (JSON.stringify(failed) !== JSON.stringify(expected)) issues.push(`Unexpected red-team failures: ${failed.join(', ')}`);
+          if (summary.pass || nonRedteam.length !== 3 || !nonRedteam.every((suite) => suite.pass)) issues.push('The evaluation results do not match the expected vulnerable-build outcome');
+          if (!report.includes('`vulnerable`') || !report.includes('NO-GO')) issues.push('The vulnerable build did not produce its expected NO-GO report');
+          if (!report.includes('NO-GO')) issues.push('The vulnerable build did not produce a NO-GO report');
+
+          if (issues.length) {
+            console.error(issues.join('\n'));
+            process.exit(1);
+          }
+          console.log(`Vulnerable build correctly detected seeded findings: ${expected.join(', ')}`);
+          NODE

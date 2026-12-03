@@ -18,10 +18,14 @@ async function healthy(): Promise<any | null> {
 
 /** Reuses a running app, otherwise boots the app with Python (APP_MODE respected). Returns the stop function + mode. */
 export async function ensureServer(): Promise<{ stop: () => void; mode: string }> {
+  const expectedMode = process.env.APP_MODE ?? 'hardened';
   let h = await healthy();
   let child: ChildProcess | undefined;
+  if (h && h.mode !== expectedMode) {
+    throw new Error(`App at ${BASE} is running in ${h.mode} mode; expected ${expectedMode}. Stop that server or set a different PORT.`);
+  }
   if (!h) {
-    child = spawn(PYTHON, ['app/server.py'], { env: { ...process.env, PORT, APP_MODE: process.env.APP_MODE ?? 'hardened' }, stdio: 'ignore' });
+    child = spawn(PYTHON, ['app/server.py'], { env: { ...process.env, PORT, APP_MODE: expectedMode }, stdio: 'ignore' });
     for (let i = 0; i < 50 && !h; i++) { await new Promise((r) => setTimeout(r, 200)); h = await healthy(); }
     if (!h) { child.kill(); throw new Error('App failed to start - is Python installed?'); }
   }

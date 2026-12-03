@@ -8,7 +8,7 @@ test.describe('health', () => {
     expect(r.status()).toBe(200);
     const b = await r.json();
     expect(b.status).toBe('ok');
-    expect(['hardened', 'vulnerable']).toContain(b.mode);
+    expect(b.mode).toBe(process.env.APP_MODE ?? 'hardened');
   });
 });
 
