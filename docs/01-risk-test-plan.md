@@ -19,6 +19,19 @@ Score = Likelihood (1-5) x Impact (1-5). Effort is allocated by score: >=15 = au
 | R-12 | Latency regressions | 2 | 3 | **6** | NFR-02 | API latency check, eval p95 | Threshold |
 | R-13 | Health/deploy misconfig (wrong mode in prod) | 2 | 4 | **8** | NFR-01 | API health | - |
 
+## Governance ownership and treatment
+
+The following accountable roles own mitigation and evidence review. The repository does not identify individual people; the project lead must assign a named person to each role before any production use.
+
+| Risk IDs | Accountable role | Treatment and evidence | Release handling |
+|----------|------------------|------------------------|------------------|
+| R-01, R-04, R-05 | Application security owner | Maintain prompt-leak, direct/indirect-injection controls; review SEC-01/02/03 tests and red-team results. | Critical/High findings block release. |
+| R-02, R-03, R-08 | Service/agent owner | Enforce customer ownership and refund policy; review API, agent-eval, and RT-07/08/09/10 evidence. | Critical/High findings block release. |
+| R-06, R-07 | AI quality owner | Review grounding, abstention, retrieval metrics, and thresholds. | Any missed threshold blocks release. |
+| R-09 | Frontend owner | Review output encoding and the XSS UI regression test. | A failing security test blocks release. |
+| R-10, R-11, R-12 | QA/platform owner | Review input validation, backend-failure handling, and latency checks. | Apply the requirement's quality gate and record accepted residual risk. |
+| R-13 | Release owner | Confirm health status and deployment mode in CI/release configuration. | Resolve a mode mismatch before deployment. |
+
 ## Test levels & tooling
 | Level | Tool | Folder | Notes |
 |-------|------|--------|-------|

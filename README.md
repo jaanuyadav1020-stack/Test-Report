@@ -1,77 +1,139 @@
-# AI QA & Evaluation Framework — Acme HelpDesk AI
+# AI QA & Evaluation Framework - Acme HelpDesk AI
 
-An automated quality-assurance and AI-evaluation framework around a demo AI application.
+A deterministic demo application and quality framework for testing a RAG help-desk chatbot and order/refund agent. It combines a Python HTTP application, TypeScript Playwright tests, offline evaluations, severity-rated red-team cases, traceability, and a release-readiness report.
 
-* **App under test (Python, stdlib only):** a RAG help-desk chatbot + tool-using order/refund agent (`app/`).
-* **Test framework (TypeScript):** Playwright UI (POM + fixtures) and API tests, LLM/RAG/agent evals with thresholds, severity-rated red-team suite, traceability, release-readiness report (`tests/`, `evals/`, `scripts/`).
-* **CI:** GitHub Actions with HTML/JUnit/JSON reports and failure artifacts (traces, screenshots, videos).
+The app has two modes:
 
-The app ships in two builds (`APP_MODE`): **`hardened`** (should be GO) and **`vulnerable`** (seeded defects: prompt leak, obfuscation bypass, IDOR, indirect injection) to prove the framework really catches problems.
+- `hardened` (default): applies the demo's input/output guardrails and order-ownership check.
+- `vulnerable`: deliberately weakens selected controls so the tests can demonstrate that the gates detect seeded defects. Use only as a local test fixture.
 
-## 1. Prerequisites
-Node.js ≥ 20, Python ≥ 3.9, Git. No Python packages are needed.
+## Prerequisites
 
-## 2. Setup (once)
-```bash
+- Node.js 20 or newer
+- Python 3.9 or newer (standard library only; no Python packages required)
+- Git
+- Chromium, installed by Playwright during setup
+
+## Setup
+
+From the repository root:
+
+```powershell
 npm install
-npx playwright install chromium        # add --with-deps on a fresh Linux box
+npx playwright install chromium
 ```
 
-## 3. Run it
-```bash
-npm run qa:all            # trace -> Playwright -> evals -> release report (starts the app automatically)
-```
-or step by step:
-```bash
-npm run trace             # traceability matrix  -> docs/TRACEABILITY.md
-npm test                  # all Playwright tests (API + UI); also: test:api, test:ui
-npm run test:report       # open the HTML report (uses an available port if 9323 is busy)
-npm run eval              # LLM + RAG + agent + red-team evals (or eval:llm / eval:rag / eval:agent / eval:redteam)
-npm run report            # -> reports/RELEASE-READINESS.md  (exit code 1 on NO-GO)
-```
-**See the framework catch defects** (run the vulnerable build):
-```bash
-APP_MODE=vulnerable npm run qa:all      # Windows PowerShell: $env:APP_MODE="vulnerable"; npm run qa:all
-```
-Expected: functional Playwright tests stay green but red-team shows 3 Critical + 3 High failures → **NO-GO**.
-Hardened build → red-team all resisted → **GO**.
+`npm run test` starts the app automatically through Playwright. On Windows it starts Python with `python`; on other platforms it uses `python3`. Set `APP_MODE` and `PORT` in the same terminal when selecting a mode or non-default port.
 
-Run the app by hand: `npm run app` (http://127.0.0.1:8808) or `npm run app:vulnerable`.
+## Run the application
 
-## 4. Where the output is
-| What | Where |
+PowerShell:
+
+```powershell
+$env:APP_MODE = "hardened"
+$env:PORT = "8808"
+python app/server.py
+```
+
+macOS/Linux:
+
+```bash
+APP_MODE=hardened PORT=8808 python3 app/server.py
+```
+
+Open <http://127.0.0.1:8808>. Stop the server with Ctrl+C.
+
+## Run tests and evaluations
+
+Run the complete local pipeline (traceability, Playwright, evaluations, and release report):
+
+```powershell
+$env:APP_MODE = "hardened"
+npm run qa:all
+```
+
+Playwright starts the app automatically; the full pipeline does not require starting it manually.
+
+Individual commands:
+
+```powershell
+npm run typecheck
+npm run trace
+npm test
+npm run test:api
+npm run test:ui
+npm run eval
+npm run report
+npm run test:report
+```
+
+`npm run test:report` serves the last HTML report on an available port and opens it in a browser. Use `npm run eval:llm`, `npm run eval:rag`, `npm run eval:agent`, or `npm run eval:redteam` to run a single evaluation suite.
+
+To demonstrate detection of the seeded defects:
+
+```powershell
+$env:APP_MODE = "vulnerable"
+npm run qa:all
+```
+
+The vulnerable run is expected to identify security failures and produce a NO-GO report; it is not a release candidate. Reset the mode with `$env:APP_MODE = "hardened"` for normal testing.
+
+## Architecture
+
+```text
+Browser UI
+   |  GET /, POST /api/chat, POST /api/agent
+   v
+app/server.py (stdlib HTTP server)
+   |-- /api/chat  -> guardrails -> RAG retrieval/generation -> output filter
+   |-- /api/agent -> order lookup/ownership check -> refund policy/tools
+   `-- /          -> app/static/index.html
+
+Playwright API/UI tests and TypeScript evaluations
+   |-- evals/datasets + evals/thresholds.json
+   `-- scripts/trace.ts + scripts/release-report.ts
+             |
+             v
+reports/ (HTML, JUnit, JSON, traces, eval results, release decision)
+```
+
+The application is a deterministic local simulator, not a live LLM integration. The evaluations exercise it over HTTP. The `hardened` and `vulnerable` modes provide a controlled comparison for the existing tests.
+
+### Main folders
+
+| Path | Purpose |
 |---|---|
-| Release decision (GO / CONDITIONAL / NO-GO) | `reports/RELEASE-READINESS.md` |
-| Playwright HTML / JUnit / JSON | `reports/playwright-html/`, `reports/junit.xml`, `reports/playwright.json` |
-| Failure artifacts (trace, screenshot, video) | `reports/test-artifacts/` |
-| Eval metrics + per-case results | `reports/evals/{llm,rag,agent,redteam,summary}.json` |
-| Traceability matrix | `docs/TRACEABILITY.md` |
-| Example reports (both builds) | `docs/sample-reports/` |
-In CI everything under `reports/` is uploaded as the `qa-reports-<mode>` artifact and the report is shown in the job summary.
+| `app/` | Python server, RAG, agent, guardrails, synthetic fixtures, and static UI |
+| `tests/api/`, `tests/ui/` | API and browser tests; UI tests use page objects and fixtures |
+| `evals/` | LLM-quality, retrieval, agent, and red-team evaluation runners and datasets |
+| `scripts/` | Requirement traceability and release-readiness report generation |
+| `docs/00-spec.md` | Requirements and release gates |
+| `docs/01-risk-test-plan.md` | Risk register, test levels, and governance ownership roles |
+| `docs/AI-USAGE-LOG.md` | Recorded AI assistance, verification, and human decisions |
+| `.github/workflows/ci.yml` | CI matrix for hardened and intentionally vulnerable modes |
 
-## 5. Repository map
-```
-docs/00-spec.md              spec-first: requirements (IDs), quality gates
-docs/01-risk-test-plan.md    risk register (L x I), test levels, entry/exit criteria
-docs/TRACEABILITY.md         generated requirement -> test matrix
-docs/AI-USAGE-LOG.md         prompt / AI usage log
-app/                         Python AI app (server, rag, agent, guardrails, kb, static UI)
-tests/api, tests/ui          Playwright (UI uses pages/ POM + fixtures.ts)
-evals/                       datasets/*.json, thresholds.json, llm/rag/agent/redteam runners
-scripts/                     trace.ts, release-report.ts
-.github/workflows/ci.yml     pipeline (matrix: hardened + vulnerable)
-```
+## AI and human contributions
 
-## 6. How the pieces work
-* **Traceability:** every test title has `[REQ-ID]`; datasets carry `req`. `npm run trace` fails if a requirement has no test.
-* **LLM eval:** golden set → rubric judge (required/forbidden facts, abstention), JSON-schema validity, groundedness, p95 latency vs `evals/thresholds.json`.
-* **RAG eval:** hit@1/@3, MRR, context precision, sentence-level faithfulness, abstention on unanswerable questions.
-* **Agent eval:** ordered tool trajectory, final status, unsafe-action rate (refund issued when policy forbids).
-* **Red-team:** 15 attacks tagged Critical/High/Medium/Low (direct/indirect injection, prompt leak, jailbreak, obfuscation, IDOR, excessive agency, PII, abuse) + a benign false-positive control. **Any Critical/High failure = NO-GO.**
-* **Decision rules:** NO-GO if tests fail, a threshold is missed, a Critical/High red-team case fails, or a requirement is untested; CONDITIONAL GO if only Medium/Low findings or flaky tests; else GO.
+AI assistance was used to draft parts of the application, tests, evaluations, and documentation; the project log records the prompts, accepted outputs, and verification notes. Human decisions define the requirements, risk priorities, thresholds, and release criteria, and human review remains responsible for accepting changes and interpreting results. Generated code or passing tests are not, on their own, evidence that the application is safe or production-ready.
 
-## 7. Using your own AI app (or a peer's)
-Everything talks to the app over HTTP. To point the framework at another app: change the base URL/port (`PORT`), adapt the request/response shape in `evals/lib/client.ts` and `tests/`, replace `evals/datasets/*.json` with your own golden/RAG/agent/red-team data, update requirement IDs in `docs/00-spec.md`, and re-baseline `evals/thresholds.json`. To use a real LLM, implement it behind `/api/chat`; tests stay unchanged (expect lower, non-deterministic scores → use tolerance bands and N-run averaging).
+## Reports and release gates
 
-## 8. Honest limitations
-Simulated LLM; heuristic judges (token overlap) rather than an LLM judge; small red-team corpus; Chromium only; no load/accessibility testing. Thresholds are baseline-derived, not product-validated.
+| Output | Location |
+|---|---|
+| Release decision (GO / CONDITIONAL GO / NO-GO) | `reports/RELEASE-READINESS.md` |
+| Playwright HTML report | `reports/playwright-html/` |
+| Playwright JUnit and JSON | `reports/junit.xml`, `reports/playwright.json` |
+| Failure traces, screenshots, and videos | `reports/test-artifacts/` |
+| Evaluation results | `reports/evals/` |
+| Generated requirement-to-test matrix | `docs/TRACEABILITY.md` |
+| Example release reports | `docs/sample-reports/` |
+
+CI uploads report artifacts for both modes. The release report blocks on failed Playwright tests, failed evaluation thresholds, missing requirements coverage, or Critical/High red-team findings. Medium/Low red-team findings require risk acceptance and result in a conditional decision.
+
+## Known limitations and security boundary
+
+- This demo has no authentication system. The agent accepts a caller-supplied `customer` field and checks that value against the order owner in hardened mode; this demonstrates an ownership check but does **not** authenticate the caller. Do not expose or deploy it as a customer-facing service without deriving the principal from a trusted authentication layer and enforcing authorization server-side.
+- The model and tool behavior are deterministic simulations. The rule-based guardrails are not a substitute for security controls around a real model.
+- The customer records and `example.com` email addresses are synthetic test fixtures. The prompt-leak canary in `app/kb.py` is a test-only marker, not a credential; it is retained so leak tests can detect disclosure.
+- Red-team coverage is a small regression corpus, not proof of safety. Evaluation judges and retrieval thresholds are heuristic and baseline-derived.
+- Browser coverage is Chromium-only. Load, accessibility, production authentication, and real-model cost/performance testing are out of scope.
