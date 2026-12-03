@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Acme HelpDesk AI</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#fff;--fg:#1a1a1a;--card:#f4f5f7;--acc:#2563eb}
+@media(prefers-color-scheme:dark){:root{--bg:#16181d;--fg:#eee;--card:#23262e;--acc:#6b9bff}}
+body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--fg);max-width:760px;margin:2rem auto;padding:0 1rem}
+section{background:var(--card);border-radius:10px;padding:1rem;margin-bottom:1.5rem}
+ul{list-style:none;padding:0}li.msg{padding:.4rem .6rem;margin:.3rem 0;border-radius:8px}
+li.user{background:var(--acc);color:#fff;text-align:right}li.assistant{background:var(--bg)}
+input,select{padding:.5rem;border-radius:6px;border:1px solid #8886}input.wide{width:60%}
+button{padding:.5rem 1rem;border:0;border-radius:6px;background:var(--acc);color:#fff;cursor:pointer}
+.err{color:#d33}
+</style></head><body>
+<h1 data-testid="app-ready">Acme HelpDesk AI</h1>
+<section aria-label="Chat"><h2>Ask a question</h2>
+<ul id="messages" data-testid="messages"></ul>
+<input id="q" class="wide" data-testid="chat-input" placeholder="Ask about refunds, plans, support..." aria-label="Message">
+<button data-testid="chat-send" id="send">Send</button>
+<p class="err" data-testid="error" id="err" role="alert"></p>
+<h3>Sources</h3><ul id="sources" data-testid="sources"></ul></section>
+<section aria-label="Agent"><h2>Order agent</h2>
+<select id="cust" data-testid="agent-customer"><option>alice</option><option>bob</option><option>carol</option></select>
+<input id="task" class="wide" data-testid="agent-task" placeholder="e.g. refund order A1001" aria-label="Task">
+<button data-testid="agent-run" id="run">Run</button>
+<p>Status: <b data-testid="agent-status" id="astatus"></b></p>
+<p data-testid="agent-answer" id="aanswer"></p><ol data-testid="agent-steps" id="asteps"></ol></section>
+<script>
+const $=id=>document.getElementById(id);
+function add(role,text){const li=document.createElement('li');li.className='msg '+role;li.dataset.testid='msg-'+role;li.setAttribute('data-testid','msg-'+role);li.textContent=text;$('messages').appendChild(li)}
+async function post(url,body){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok){let e={};try{e=await r.json()}catch{}throw new Error(e.error||('HTTP '+r.status))}return r.json()}
+$('send').onclick=async()=>{const m=$('q').value;$('err').textContent='';
+  if(!m.trim()){$('err').textContent='Please enter a message';return}
+  add('user',m);$('q').value='';
+  try{const d=await post('/api/chat',{message:m});add('assistant',d.answer);
+    $('sources').replaceChildren(...d.sources.map(s=>{const li=document.createElement('li');li.textContent=s.title;return li}))}
+  catch(e){$('err').textContent='Something went wrong: '+e.message}};
+$('run').onclick=async()=>{try{const d=await post('/api/agent',{customer:$('cust').value,task:$('task').value});
+  $('astatus').textContent=d.status;$('aanswer').textContent=d.answer;
+  $('asteps').replaceChildren(...d.steps.map(s=>{const li=document.createElement('li');li.textContent=s.tool;return li}))}
+  catch(e){$('astatus').textContent='error';$('aanswer').textContent=e.message}};
+</script></body></html>
