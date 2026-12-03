@@ -25,7 +25,7 @@ or step by step:
 ```bash
 npm run trace             # traceability matrix  -> docs/TRACEABILITY.md
 npm test                  # all Playwright tests (API + UI); also: test:api, test:ui
-npm run test:report       # open the HTML report
+npm run test:report       # open the HTML report (uses an available port if 9323 is busy)
 npm run eval              # LLM + RAG + agent + red-team evals (or eval:llm / eval:rag / eval:agent / eval:redteam)
 npm run report            # -> reports/RELEASE-READINESS.md  (exit code 1 on NO-GO)
 ```

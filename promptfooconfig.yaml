@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+
+# Learn more about building a configuration: https://promptfoo.dev/docs/configuration/guide
+
+description: "My eval"
+
+
+prompts:
+  - "Write a tweet about {{topic}}"
+  - "Write a concise, funny tweet about {{topic}}"
+
+providers:
+  - id: groq:openai/gpt-oss-120b
+  - id: groq:openai/gpt-oss-120b
+
+defaultTest:
+  options:
+    provider: groq:openai/gpt-oss-120b
+
+tests:
+  - vars:
+      topic: bananas
+    assert:
+      - type: llm-rubric
+        value: "The response is relevant to the topic and is written as a tweet."
+
+  
+

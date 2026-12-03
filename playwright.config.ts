@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 const PORT = process.env.PORT ?? '8808';
 const MODE = process.env.APP_MODE ?? 'hardened';
+const PYTHON = process.platform === 'win32' ? 'python' : 'python3';
 
 export default defineConfig({
   testDir: './tests',
@@ -26,7 +27,7 @@ export default defineConfig({
     { name: 'ui', testMatch: /.*\.ui\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },
   ],
   webServer: {
-    command: 'python3 app/server.py',
+    command: `${PYTHON} app/server.py`,
     url: `http://127.0.0.1:${PORT}/api/health`,
     env: { APP_MODE: MODE, PORT },
     reuseExistingServer: !process.env.CI,
