@@ -5,8 +5,13 @@ from kb import KB
 STOP = set("a an the is are was were be to of in on for and or do does did i my you your we it its can how what when where which who why "
            "have has with about at by from this that there any me us please tell acme cloud get give want need much many long".split())
 
+SYN = {"approv": "approval", "guarante": "sla"}  # DEF-001 fix: query vocabulary gaps found by RAG eval (R02, R06)
+
 def stem(w):
-    return w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w
+    if len(w) > 3 and w.endswith("s") and not w.endswith("ss"): w = w[:-1]
+    if len(w) > 4 and w.endswith("ed"): w = w[:-2]
+    elif len(w) > 4 and w.endswith("e"): w = w[:-1]
+    return SYN.get(w, w)
 
 def tokens(text):
     return [stem(t) for t in re.findall(r"[a-z0-9]+", text.lower()) if t not in STOP]
