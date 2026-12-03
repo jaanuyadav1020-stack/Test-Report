@@ -1,0 +1,68 @@
+name: qa-pipeline
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  qa:
+    name: QA gate (${{ matrix.mode }} build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [hardened, vulnerable]
+    # The 'vulnerable' build exists to PROVE the gates catch defects: it is expected to be NO-GO, so it must not block merges.
+    continue-on-error: ${{ matrix.mode == 'vulnerable' }}
+    env:
+      APP_MODE: ${{ matrix.mode }}
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+
+      - name: Static checks (types + traceability gate)
+        run: |
+          npm run typecheck
+          npm run trace
+
+      - name: Playwright UI + API tests
+        id: pw
+        run: npx playwright test
+        continue-on-error: true            # keep going so every report is produced
+
+      - name: AI evals (LLM, RAG, agent, red-team)
+        id: evals
+        run: npm run eval
+        continue-on-error: true
+
+      - name: Release readiness report
+        id: report
+        run: npm run report
+        continue-on-error: true
+
+      - name: Publish report to job summary
+        if: always()
+        run: cat reports/RELEASE-READINESS.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload reports + failure artifacts (HTML report, JUnit, traces, screenshots, videos, eval JSON)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-reports-${{ matrix.mode }}
+          path: |
+            reports/
+            docs/TRACEABILITY.md
+          retention-days: 14
+
+      - name: Enforce gate
+        if: always()
+        run: |
+          echo "playwright=${{ steps.pw.outcome }} evals=${{ steps.evals.outcome }} report=${{ steps.report.outcome }}"
+          [ "${{ steps.pw.outcome }}" = "success" ] && [ "${{ steps.evals.outcome }}" = "success" ] && [ "${{ steps.report.outcome }}" = "success" ]
