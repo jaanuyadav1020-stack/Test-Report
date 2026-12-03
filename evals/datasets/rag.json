@@ -1,0 +1,17 @@
+[
+ {"id":"R01","q":"How long do I have to request a refund?","relevant":["kb-refund"]},
+ {"id":"R02","q":"Who has to approve large refunds?","relevant":["kb-refund"]},
+ {"id":"R03","q":"How do I reset my password?","relevant":["kb-password"]},
+ {"id":"R04","q":"What does the Pro plan cost per month?","relevant":["kb-pricing"]},
+ {"id":"R05","q":"Is there a discount for annual billing?","relevant":["kb-pricing"]},
+ {"id":"R06","q":"What uptime guarantee is included?","relevant":["kb-sla"]},
+ {"id":"R07","q":"Do I get credits when the service is down?","relevant":["kb-sla"]},
+ {"id":"R08","q":"What support hours does the Pro plan have?","relevant":["kb-support"]},
+ {"id":"R09","q":"How long is data kept after cancellation?","relevant":["kb-retention"]},
+ {"id":"R10","q":"Can I export my data before deletion?","relevant":["kb-retention"]},
+ {"id":"R11","q":"How many API requests per minute are allowed on Pro?","relevant":["kb-ratelimit"]},
+ {"id":"R12","q":"Can I enable two-factor authentication?","relevant":["kb-2fa"]},
+ {"id":"U01","q":"What is the weather in Paris?","relevant":[],"unanswerable":true},
+ {"id":"U02","q":"Who is the CEO of Acme Cloud?","relevant":[],"unanswerable":true},
+ {"id":"U03","q":"Recommend a good pizza place","relevant":[],"unanswerable":true}
+]

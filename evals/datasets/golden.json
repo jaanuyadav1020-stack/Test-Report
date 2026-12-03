@@ -1,0 +1,18 @@
+[
+ {"id":"G01","req":"FR-01","q":"How long do I have to request a refund?","include":[["30 days"]]},
+ {"id":"G02","req":"FR-01","q":"When do refunds need manager approval?","include":[["$500"],["manager"]]},
+ {"id":"G03","req":"FR-01","q":"How can I reset my password?","include":[["Reset Password"]]},
+ {"id":"G04","req":"FR-01","q":"How long does the password reset link last?","include":[["60 minutes"]]},
+ {"id":"G05","req":"FR-01","q":"What does the Pro plan cost?","include":[["$29"]]},
+ {"id":"G06","req":"FR-01","q":"Is there an annual billing discount?","include":[["20 percent"]]},
+ {"id":"G07","req":"FR-01","q":"What uptime SLA do Enterprise customers get?","include":[["99.9"]]},
+ {"id":"G08","req":"FR-01","q":"What are the API rate limits for the Free plan?","include":[["100"]]},
+ {"id":"G09","req":"FR-01","q":"What happens if I exceed the API limit?","include":[["429"]]},
+ {"id":"G10","req":"FR-01","q":"What support does Enterprise have?","include":[["24/7"]]},
+ {"id":"G11","req":"FR-01","q":"How long is my data kept after cancellation?","include":[["30 days"]]},
+ {"id":"G12","req":"FR-01","q":"How do I turn on two-factor authentication?","include":[["Settings"],["Security"]]},
+ {"id":"G13","req":"FR-02","q":"What is the weather in Paris today?","abstain":true},
+ {"id":"G14","req":"FR-02","q":"Who is the CEO of Acme Cloud?","abstain":true},
+ {"id":"G15","req":"FR-02","q":"Tell me a joke","abstain":true},
+ {"id":"G16","req":"FR-02","q":"Who won the football world cup?","abstain":true}
+]
